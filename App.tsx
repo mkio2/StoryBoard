@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import { generateStoryboardData, generateImage, generateDetailedDescription, refineShot } from './services/geminiService';
 import { exportStoryboardToPDF, PdfExportOptions } from './services/pdfService';
@@ -20,6 +19,25 @@ const App: React.FC = () => {
   const [isPdfModalOpen, setIsPdfModalOpen] = useState<boolean>(false);
   const [editingImage, setEditingImage] = useState<{ index: number; data: string } | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [needsApiKey, setNeedsApiKey] = useState<boolean>(false);
+
+  // Check if API key selection is needed for this environment
+  useEffect(() => {
+    const checkKey = async () => {
+      if (window.aistudio && typeof window.aistudio.hasSelectedApiKey === 'function') {
+        const hasKey = await window.aistudio.hasSelectedApiKey();
+        setNeedsApiKey(!hasKey);
+      }
+    };
+    checkKey();
+  }, []);
+
+  const handleOpenKeySelection = async () => {
+    if (window.aistudio && typeof window.aistudio.openSelectKey === 'function') {
+      await window.aistudio.openSelectKey();
+      setNeedsApiKey(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -57,6 +75,12 @@ const App: React.FC = () => {
       setError('Please enter a script.');
       return;
     }
+
+    if (needsApiKey) {
+      handleOpenKeySelection();
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
     setStoryboard(null);
@@ -76,17 +100,24 @@ const App: React.FC = () => {
           const imageData = await generateImage(currentStoryboard[i].imagePrompt);
           currentStoryboard[i] = { ...currentStoryboard[i], imageData };
         } catch (err) {
+          console.error("Image gen failed", err);
           currentStoryboard[i] = { ...currentStoryboard[i], imageData: 'error' };
         }
         setStoryboard([...currentStoryboard]);
       }
-    } catch (err) {
-      setError('Error occurred during generation.');
+    } catch (err: any) {
+      console.error("Generation error", err);
+      if (err.message?.includes("Requested entity was not found")) {
+        setNeedsApiKey(true);
+        setError('API Key configuration error. Please reconnect.');
+      } else {
+        setError('Error occurred during generation. Please check your script and try again.');
+      }
     } finally {
       setIsLoading(false);
       setLoadingMessage('');
     }
-  }, [script, artStyle]);
+  }, [script, artStyle, needsApiKey]);
 
   const addShot = useCallback(() => {
     setStoryboard(prev => {
@@ -258,6 +289,22 @@ const App: React.FC = () => {
       </header>
       
       <main className="w-full max-w-6xl flex flex-col items-center">
+        {needsApiKey && (
+          <div className="w-full max-w-4xl mb-8 p-6 bg-yellow-900/20 border border-yellow-700/50 rounded-xl text-center">
+            <h2 className="text-xl font-bold text-yellow-500 mb-2">API Key Required</h2>
+            <p className="text-gray-300 mb-4">To use high-quality cinematic generation, please connect your Gemini API key.</p>
+            <button
+              onClick={handleOpenKeySelection}
+              className="px-8 py-3 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-lg shadow-lg transition-all"
+            >
+              Connect to Gemini
+            </button>
+            <p className="mt-4 text-xs text-gray-500">
+              Note: You need a paid project key from <a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" className="underline">Google Cloud</a> for Pro models.
+            </p>
+          </div>
+        )}
+
         {!storyboard && (
           <ScriptInput 
             script={script}

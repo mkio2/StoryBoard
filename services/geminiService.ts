@@ -1,12 +1,5 @@
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { type Shot } from '../types';
-
-if (!process.env.API_KEY) {
-  throw new Error("API_KEY environment variable not set");
-}
-
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 const shotProperties = {
   shotNumber: {
@@ -55,6 +48,7 @@ const singleShotSchema = {
 };
 
 export const generateStoryboardData = async (script: string, artStyle: string): Promise<Shot[]> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   let systemInstruction = `You are a professional film director and cinematographer. Analyze the provided script and break it down into a series of distinct storyboard shots. The output must be a valid JSON array. The script might be in English or Arabic, understand it and generate the output in English.`;
 
   if (artStyle && artStyle.trim() !== '') {
@@ -80,11 +74,12 @@ export const generateStoryboardData = async (script: string, artStyle: string): 
     }));
   } catch (error) {
     console.error("Error generating storyboard data:", error);
-    throw new Error("Failed to process the script.");
+    throw error;
   }
 };
 
 export const refineShot = async (script: string, currentShot: Shot, instructions: string): Promise<Shot> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   const systemInstruction = `You are a film specialist. Refine the following storyboard shot based on the user's instructions and the original script context. Keep the response in JSON format.`;
   const prompt = `Script context: ${script}\n\nCurrent Shot Data: ${JSON.stringify(currentShot)}\n\nRefinement Instructions: ${instructions}`;
 
@@ -101,11 +96,12 @@ export const refineShot = async (script: string, currentShot: Shot, instructions
     return { ...JSON.parse(response.text || '{}'), imageData: currentShot.imageData };
   } catch (error) {
     console.error("Error refining shot:", error);
-    throw new Error("Failed to refine shot.");
+    throw error;
   }
 };
 
 export const generateImage = async (prompt: string): Promise<string> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash-image',
@@ -122,11 +118,12 @@ export const generateImage = async (prompt: string): Promise<string> => {
     throw new Error("No image generated.");
   } catch (error) {
     console.error("Error generating image:", error);
-    throw new Error("Failed to generate image.");
+    throw error;
   }
 };
 
 export const generateDetailedDescription = async (script: string, shot: Shot): Promise<string> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
   const systemInstruction = `Expand the shot description into a rich paragraph for a shooting script. Output only the description text.`;
   const contents = `Context: ${script}\nShot: ${shot.description}\nPrompt: ${shot.imagePrompt}`;
 
