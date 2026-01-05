@@ -1,0 +1,5 @@
+{
+  "name": "StoryBoard Building",
+  "description": "An AI-powered tool that transforms film scripts into detailed, illustrated storyboards. Users can input scripts in Arabic or English to generate scenes with images, camera directions, and lighting, then edit and export the final storyboard as a PDF.",
+  "requestFramePermissions": []
+}
