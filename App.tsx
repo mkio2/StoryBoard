@@ -2,6 +2,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { generateStoryboardData, generateImage, generateDetailedDescription, refineShot } from './services/geminiService';
 import { exportStoryboardToPDF, PdfExportOptions } from './services/pdfService';
+import { exportStoryboardToHTML } from './services/htmlExportService';
 import { type Shot } from './types';
 import ScriptInput from './components/ScriptInput';
 import StoryboardDisplay from './components/StoryboardDisplay';
@@ -217,6 +218,12 @@ const App: React.FC = () => {
     await exportStoryboardToPDF(storyboard, options);
   };
 
+  const handleExportHTML = async () => {
+    if (!storyboard) return;
+    const projectTitle = prompt("Enter project title for HTML export:", "My Storyboard") || "My Storyboard";
+    exportStoryboardToHTML(storyboard, projectTitle);
+  };
+
   const handleOpenImageEditor = (index: number) => {
     if (storyboard && typeof storyboard[index].imageData === 'string') {
       setEditingImage({ index, data: storyboard[index].imageData as string });
@@ -279,12 +286,18 @@ const App: React.FC = () => {
 
         {storyboard && (
           <>
-            <div className="flex flex-wrap gap-4 mt-4">
+            <div className="flex flex-wrap gap-4 mt-4 justify-center">
               <button
                 onClick={() => setIsPdfModalOpen(true)}
                 className="flex items-center justify-center gap-2 px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-lg shadow-md transition-all transform hover:scale-105"
               >
-                Export to PDF
+                Export PDF
+              </button>
+              <button
+                onClick={handleExportHTML}
+                className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition-all transform hover:scale-105"
+              >
+                Export HTML
               </button>
               <button
                 onClick={addShot}
